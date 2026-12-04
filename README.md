@@ -8,6 +8,12 @@ Aplicación web full-stack para controlar finanzas personales: registra ingresos
 ![Angular](https://img.shields.io/badge/Angular-22-red)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-blue)
 
+## 🚀 Demo en vivo
+
+**[fintrack-emili65-frontend.onrender.com](https://fintrack-emili65-frontend.onrender.com)**
+
+Entra con la cuenta demo: **demo@fintrack.dev** / **Demo1234** (o crea tu propia cuenta gratis). El plan gratuito de Render duerme el backend tras 15 min de inactividad — el primer request puede tardar unos 30-50s en responder.
+
 ![Panel principal](docs/dashboard.png)
 
 ## Funcionalidades
