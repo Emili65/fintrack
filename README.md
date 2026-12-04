@@ -2,7 +2,7 @@
 
 Aplicación web full-stack para controlar finanzas personales: registra ingresos y gastos, organízalos por categoría, define presupuestos mensuales y mira en un solo panel cuánto ahorraste y en qué se fue tu dinero.
 
-![CI](https://github.com/TU_USUARIO/fintrack/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/Emili65/fintrack/actions/workflows/ci.yml/badge.svg)
 ![Java](https://img.shields.io/badge/Java-21-orange)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5-brightgreen)
 ![Angular](https://img.shields.io/badge/Angular-22-red)
@@ -71,7 +71,7 @@ Algunas decisiones de diseño:
 Requisitos: Docker y Docker Compose.
 
 ```bash
-git clone https://github.com/TU_USUARIO/fintrack.git
+git clone https://github.com/Emili65/fintrack.git
 cd fintrack
 docker compose up --build
 ```
