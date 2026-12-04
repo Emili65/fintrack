@@ -52,7 +52,4 @@ services:
       - key: BACKEND_SCHEME
         value: https
       - key: BACKEND_URL
-        fromService:
-          type: web
-          name: fintrack-emili65-backend
-          property: host
+        value: fintrack-emili65-backend.onrender.com
