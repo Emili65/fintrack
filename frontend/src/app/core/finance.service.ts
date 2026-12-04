@@ -3,7 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
   Budget, Category, CategoryBreakdown, CategoryRequest, CategoryType, MonthlyPoint, Page,
-  Summary, Transaction, TransactionFilter, TransactionRequest
+  ExportFormat, Summary, Transaction, TransactionFilter, TransactionRequest
 } from './models';
 
 @Injectable({ providedIn: 'root' })
@@ -30,13 +30,15 @@ export class FinanceService {
 
   // ----- Transacciones -----
   transactions(filter: TransactionFilter): Observable<Page<Transaction>> {
-    let params = new HttpParams();
-    for (const [key, value] of Object.entries(filter)) {
-      if (value !== undefined && value !== null && value !== '') {
-        params = params.set(key, String(value));
-      }
-    }
-    return this.http.get<Page<Transaction>>('/api/transactions', { params });
+    return this.http.get<Page<Transaction>>('/api/transactions', { params: toParams(filter) });
+  }
+
+  /** Descarga como archivo todas las transacciones que cumplen el filtro (sin paginar). */
+  exportTransactions(filter: TransactionFilter, format: ExportFormat): Observable<Blob> {
+    return this.http.get('/api/transactions/export', {
+      params: toParams({ ...filter, format }),
+      responseType: 'blob',
+    });
   }
 
   createTransaction(body: TransactionRequest): Observable<Transaction> {
@@ -80,4 +82,28 @@ export class FinanceService {
   monthly(year: number): Observable<MonthlyPoint[]> {
     return this.http.get<MonthlyPoint[]>('/api/reports/monthly', { params: { year } });
   }
+
+  /**
+   * Descarga el reporte completo (resumen + por categoría + mensual) como CSV o XLSX.
+   * @param format  'csv' | 'xlsx'
+   * @param from    Fecha de inicio del periodo (yyyy-MM-dd)
+   * @param to      Fecha de fin del periodo (yyyy-MM-dd)
+   * @param year    Año para el gráfico mensual
+   */
+  exportReport(format: ExportFormat, from: string, to: string, year: number): Observable<Blob> {
+    return this.http.get('/api/reports/export', {
+      params: toParams({ format, from, to, year }),
+      responseType: 'blob',
+    });
+  }
+}
+
+function toParams(values: object): HttpParams {
+  let params = new HttpParams();
+  for (const [key, value] of Object.entries(values)) {
+    if (value !== undefined && value !== null && value !== '') {
+      params = params.set(key, String(value));
+    }
+  }
+  return params;
 }

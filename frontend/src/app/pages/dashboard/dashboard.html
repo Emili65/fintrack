@@ -4,6 +4,18 @@
   </div>
   <div class="page-head__actions">
     <app-month-picker [value]="period()" (change)="setPeriod($event)" />
+    <div class="export-group">
+      <button type="button" class="btn btn-secondary"
+              [disabled]="exporting() === 'csv'"
+              (click)="export('csv')">
+        {{ exporting() === 'csv' ? 'Exportando…' : 'CSV' }}
+      </button>
+      <button type="button" class="btn btn-secondary"
+              [disabled]="exporting() === 'xlsx'"
+              (click)="export('xlsx')">
+        {{ exporting() === 'xlsx' ? 'Exportando…' : 'Excel' }}
+      </button>
+    </div>
     <button type="button" class="btn btn-primary" (click)="formOpen.set(true)">Registrar movimiento</button>
   </div>
 </header>

@@ -3,9 +3,9 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { currentYearMonth, firstDay, lastDay, monthLabel, YearMonth } from '../../core/dates';
-import { errorMessage } from '../../core/errors';
+import { blobErrorMessage, errorMessage } from '../../core/errors';
 import { FinanceService } from '../../core/finance.service';
-import { Budget, Category, CategoryBreakdown, MonthlyPoint, Summary, Transaction } from '../../core/models';
+import { Budget, Category, CategoryBreakdown, ExportFormat, MonthlyPoint, Summary, Transaction } from '../../core/models';
 import { CopPipe } from '../../shared/cop.pipe';
 import { MonthPicker } from '../../shared/month-picker';
 import { MonthlyChart } from '../../shared/monthly-chart';
@@ -29,6 +29,7 @@ export class DashboardPage implements OnInit {
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly formOpen = signal(false);
+  protected readonly exporting = signal<ExportFormat | null>(null);
 
   protected readonly label = computed(() => monthLabel(this.period()));
 
@@ -68,6 +69,25 @@ export class DashboardPage implements OnInit {
     this.load();
   }
 
+  protected export(format: ExportFormat): void {
+    const p = this.period();
+    const from = firstDay(p);
+    const to = lastDay(p);
+    this.exporting.set(format);
+    this.error.set(null);
+    this.api.exportReport(format, from, to, p.year).subscribe({
+      next: blob => {
+        const today = new Date().toLocaleDateString('en-CA');
+        downloadBlob(blob, `fintrack-reporte-${today}.${format}`);
+        this.exporting.set(null);
+      },
+      error: async err => {
+        this.error.set(await blobErrorMessage(err));
+        this.exporting.set(null);
+      },
+    });
+  }
+
   private load(): void {
     const p = this.period();
     const from = firstDay(p);
@@ -96,4 +116,13 @@ export class DashboardPage implements OnInit {
       },
     });
   }
+}
+
+function downloadBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url));
 }

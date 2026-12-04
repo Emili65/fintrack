@@ -195,6 +195,8 @@ input:focus, select:focus { outline: 2px solid var(--focus); outline-offset: -1p
 }
 .page-head__actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 
+.export-group { display: flex; gap: 8px; }
+
 .month-picker { display: inline-flex; align-items: center; gap: 10px; }
 .month-picker__label { min-width: 128px; text-align: center; font-weight: 500; text-transform: capitalize; }
 
