@@ -106,7 +106,8 @@ npm start
 
 | Variable | Por defecto | Descripción |
 |---|---|---|
-| `DB_URL` | `jdbc:postgresql://localhost:5432/fintrack` | URL JDBC |
+| `DB_HOST` / `DB_PORT` / `DB_NAME` | `localhost` / `5432` / `fintrack` | Datos de conexión a PostgreSQL |
+| `DB_SSLMODE` | `disable` | Modo SSL de la conexión (usa `require` en proveedores cloud como Render) |
 | `DB_USER` / `DB_PASSWORD` | `fintrack` / `fintrack` | Credenciales de la base de datos |
 | `JWT_SECRET` | clave de desarrollo | Clave HMAC en Base64 (mínimo 256 bits). **Cámbiala en producción.** |
 | `JWT_EXPIRATION_MINUTES` | `1440` | Duración del token |

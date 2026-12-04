@@ -18,7 +18,10 @@ services:
   backend:
     build: ./backend
     environment:
-      DB_URL: jdbc:postgresql://db:5432/fintrack
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: fintrack
+      DB_SSLMODE: disable
       DB_USER: fintrack
       DB_PASSWORD: ${DB_PASSWORD:-fintrack}
       JWT_SECRET: ${JWT_SECRET:-ZmludHJhY2stZGV2LXNlY3JldC1rZXktY2FtYmlhbWUtZW4tcHJvZHVjY2lvbi0yMDI2}
@@ -31,6 +34,9 @@ services:
 
   frontend:
     build: ./frontend
+    environment:
+      BACKEND_SCHEME: http
+      BACKEND_URL: backend:8080
     ports:
       - "4200:80"
     depends_on:

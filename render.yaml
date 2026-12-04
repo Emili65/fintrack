@@ -1,0 +1,58 @@
+databases:
+  - name: fintrack-emili65-db
+    plan: free
+    databaseName: fintrack
+    user: fintrack
+
+services:
+  - type: web
+    name: fintrack-emili65-backend
+    env: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: DB_HOST
+        fromDatabase:
+          name: fintrack-emili65-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: fintrack-emili65-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: fintrack-emili65-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: fintrack-emili65-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: fintrack-emili65-db
+          property: password
+      - key: DB_SSLMODE
+        value: require
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SEED_DEMO
+        value: "true"
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://fintrack-emili65-frontend.onrender.com
+
+  - type: web
+    name: fintrack-emili65-frontend
+    env: docker
+    plan: free
+    dockerfilePath: ./frontend/Dockerfile
+    dockerContext: ./frontend
+    envVars:
+      - key: BACKEND_SCHEME
+        value: https
+      - key: BACKEND_URL
+        fromService:
+          type: web
+          name: fintrack-emili65-backend
+          property: host

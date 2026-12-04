@@ -2,7 +2,7 @@ spring:
   application:
     name: fintrack-api
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/fintrack}
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:fintrack}?sslmode=${DB_SSLMODE:disable}
     username: ${DB_USER:fintrack}
     password: ${DB_PASSWORD:fintrack}
   jpa:
