@@ -2,6 +2,8 @@ package com.fintrack.transaction;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,10 +13,14 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -148,6 +154,49 @@ class FinanceFlowIT {
                 .andExpect(status().isNoContent());
         mvc.perform(get("/api/transactions/" + id).header("Authorization", bearer()))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void exportToCsvAndExcelRespectsFilters() throws Exception {
+        LocalDate today = LocalDate.now();
+        createTransaction(salaryId, "3000000.00", today, "Nómina");
+        createTransaction(foodId, "250000.00", today, "Mercado, frutas");
+        createTransaction(foodId, "50000.00", today, "=HYPERLINK(1)");
+
+        byte[] csvBytes = mvc.perform(get("/api/transactions/export").param("format", "csv")
+                        .param("type", "EXPENSE").param("sort", "amount,desc").header("Authorization", bearer()))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", "text/csv;charset=UTF-8"))
+                .andExpect(header().string("Content-Disposition",
+                        "attachment; filename=\"fintrack-movimientos-%s.csv\"".formatted(today)))
+                .andReturn().getResponse().getContentAsByteArray();
+        String[] lines = new String(csvBytes, StandardCharsets.UTF_8).split("\r\n");
+        assertThat(lines).hasSize(3);
+        assertThat(lines[0]).isEqualTo("\uFEFFFecha,Tipo,Categoría,Descripción,Monto");
+        assertThat(lines[1]).isEqualTo(today + ",Gasto,Alimentación,\"Mercado, frutas\",250000.00");
+        assertThat(lines[2]).isEqualTo(today + ",Gasto,Alimentación,'=HYPERLINK(1),50000.00");
+
+        byte[] xlsx = mvc.perform(get("/api/transactions/export").param("format", "xlsx")
+                        .header("Authorization", bearer()))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsByteArray();
+        try (var wb = new XSSFWorkbook(new ByteArrayInputStream(xlsx))) {
+            Sheet sheet = wb.getSheet("Movimientos");
+            assertThat(sheet.getRow(0).getCell(4).getStringCellValue()).isEqualTo("Monto");
+            assertThat(sheet.getRow(5).getCell(3).getStringCellValue()).isEqualTo("Total ingresos");
+            assertThat(sheet.getRow(5).getCell(4).getNumericCellValue()).isEqualTo(3000000.0);
+            assertThat(sheet.getRow(7).getCell(4).getNumericCellValue()).isEqualTo(2700000.0);
+        }
+
+        // Otro usuario no ve nada y un formato inválido se rechaza
+        String intruder = registerAndGetToken();
+        byte[] empty = mvc.perform(get("/api/transactions/export").header("Authorization", "Bearer " + intruder))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsByteArray();
+        assertThat(new String(empty, StandardCharsets.UTF_8).split("\r\n")).hasSize(1);
+
+        mvc.perform(get("/api/transactions/export").param("format", "pdf").header("Authorization", bearer()))
+                .andExpect(status().isBadRequest());
     }
 
     private long createTransaction(long categoryId, String amount, LocalDate date, String description) throws Exception {

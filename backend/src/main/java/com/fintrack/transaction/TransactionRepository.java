@@ -4,6 +4,7 @@ import com.fintrack.category.CategoryType;
 import com.fintrack.report.dto.CategoryTotal;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -22,6 +23,11 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long>,
     @Override
     @EntityGraph(attributePaths = "category")
     Page<Transaction> findAll(Specification<Transaction> spec, Pageable pageable);
+
+    /** Igual que el anterior pero sin paginar; se usa para exportar. */
+    @Override
+    @EntityGraph(attributePaths = "category")
+    List<Transaction> findAll(Specification<Transaction> spec, Sort sort);
 
     @EntityGraph(attributePaths = "category")
     Optional<Transaction> findByIdAndUserId(Long id, Long userId);

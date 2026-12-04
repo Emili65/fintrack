@@ -1,9 +1,9 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { errorMessage } from '../../core/errors';
+import { blobErrorMessage, errorMessage } from '../../core/errors';
 import { FinanceService } from '../../core/finance.service';
-import { Category, CategoryType, Page, Transaction } from '../../core/models';
+import { Category, CategoryType, ExportFormat, Page, Transaction } from '../../core/models';
 import { CopPipe } from '../../shared/cop.pipe';
 import { TransactionForm } from '../../shared/transaction-form';
 
@@ -24,6 +24,16 @@ const EMPTY: Filters = { from: '', to: '', type: '', categoryId: null, search: '
     <header class="page-head">
       <h1>Movimientos</h1>
       <div class="page-head__actions">
+        <button type="button" class="btn btn-secondary" (click)="export('csv')"
+                [disabled]="exporting() !== null || !page()?.totalElements"
+                title="Descargar los movimientos filtrados en CSV">
+          {{ exporting() === 'csv' ? 'Exportando…' : 'Exportar CSV' }}
+        </button>
+        <button type="button" class="btn btn-secondary" (click)="export('xlsx')"
+                [disabled]="exporting() !== null || !page()?.totalElements"
+                title="Descargar los movimientos filtrados en Excel">
+          {{ exporting() === 'xlsx' ? 'Exportando…' : 'Exportar Excel' }}
+        </button>
         <button type="button" class="btn btn-primary" (click)="openNew()">Registrar movimiento</button>
       </div>
     </header>
@@ -148,6 +158,7 @@ export class TransactionsPage implements OnInit {
   protected readonly formOpen = signal(false);
   protected readonly editing = signal<Transaction | null>(null);
   protected readonly confirming = signal<number | null>(null);
+  protected readonly exporting = signal<ExportFormat | null>(null);
   private readonly typeFilter = signal<CategoryType | ''>('');
 
   protected readonly filterCategories = computed(() => {
@@ -223,6 +234,24 @@ export class TransactionsPage implements OnInit {
     });
   }
 
+  /** Exporta lo que el usuario está viendo: mismos filtros aplicados y mismo orden. */
+  protected export(format: ExportFormat): void {
+    const s = this.sort();
+    this.exporting.set(format);
+    this.error.set(null);
+    this.api.exportTransactions({ ...this.applied, sort: `${s.field},${s.dir}` }, format).subscribe({
+      next: blob => {
+        const today = new Date().toLocaleDateString('en-CA'); // yyyy-MM-dd en hora local
+        downloadBlob(blob, `fintrack-movimientos-${today}.${format}`);
+        this.exporting.set(null);
+      },
+      error: async err => {
+        this.error.set(await blobErrorMessage(err));
+        this.exporting.set(null);
+      },
+    });
+  }
+
   private load(page: number): void {
     const f = this.applied;
     const s = this.sort();
@@ -244,4 +273,13 @@ export class TransactionsPage implements OnInit {
       },
     });
   }
+}
+
+function downloadBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url));
 }

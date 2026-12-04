@@ -42,6 +42,8 @@ export interface TransactionRequest {
   description?: string | null;
 }
 
+export type ExportFormat = 'csv' | 'xlsx';
+
 export interface TransactionFilter {
   from?: string;
   to?: string;

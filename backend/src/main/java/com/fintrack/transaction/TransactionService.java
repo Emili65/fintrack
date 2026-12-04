@@ -9,9 +9,12 @@ import com.fintrack.transaction.dto.TransactionRequest;
 import com.fintrack.transaction.dto.TransactionResponse;
 import com.fintrack.user.UserRepository;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 @Service
 public class TransactionService {
@@ -28,14 +31,28 @@ public class TransactionService {
         this.userRepository = userRepository;
     }
 
+    /** Límite de filas por exportación, para no cargar en memoria un historial gigante. */
+    static final int MAX_EXPORT_ROWS = 50_000;
+
     @Transactional(readOnly = true)
     public PageResponse<TransactionResponse> search(Long userId, TransactionFilter filter, Pageable pageable) {
-        if (filter.from() != null && filter.to() != null && filter.from().isAfter(filter.to())) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "La fecha inicial no puede ser posterior a la final");
-        }
+        validateRange(filter);
         return PageResponse.from(transactionRepository
                 .findAll(TransactionSpecifications.withFilter(userId, filter), pageable)
                 .map(TransactionResponse::from));
+    }
+
+    /** Todas las transacciones que cumplen el filtro (sin paginar), para exportarlas. */
+    @Transactional(readOnly = true)
+    public List<TransactionResponse> findAllForExport(Long userId, TransactionFilter filter, Sort sort) {
+        validateRange(filter);
+        var spec = TransactionSpecifications.withFilter(userId, filter);
+        if (transactionRepository.count(spec) > MAX_EXPORT_ROWS) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST,
+                    "Hay demasiados movimientos para exportar (máximo %d). Acota el rango de fechas."
+                            .formatted(MAX_EXPORT_ROWS));
+        }
+        return transactionRepository.findAll(spec, sort).stream().map(TransactionResponse::from).toList();
     }
 
     @Transactional(readOnly = true)
@@ -67,6 +84,12 @@ public class TransactionService {
     private Transaction getOwned(Long userId, Long id) {
         return transactionRepository.findByIdAndUserId(id, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Transacción", id));
+    }
+
+    private static void validateRange(TransactionFilter filter) {
+        if (filter.from() != null && filter.to() != null && filter.from().isAfter(filter.to())) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "La fecha inicial no puede ser posterior a la final");
+        }
     }
 
     private static String clean(String description) {

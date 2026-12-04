@@ -14,6 +14,7 @@ Aplicación web full-stack para controlar finanzas personales: registra ingresos
 
 - **Autenticación con JWT**: registro e inicio de sesión. Las contraseñas se guardan con BCrypt.
 - **Movimientos**: CRUD de ingresos y gastos con filtros por fecha, tipo, categoría y texto, más paginación y ordenamiento.
+- **Exportar a CSV o Excel**: descarga los movimientos filtrados, en el mismo orden de la tabla. El Excel trae formato de fecha y moneda, filtros en el encabezado y totales de ingresos, gastos y balance.
 - **Categorías**: cada usuario empieza con 10 categorías por defecto y puede crear, editar o eliminar las suyas.
 - **Presupuestos mensuales**: límite por categoría de gasto con estado automático: `OK` (menos de 80 %), `WARNING` (80–100 %) y `EXCEEDED` (más de 100 %).
 - **Reportes**: balance y tasa de ahorro del mes, distribución del gasto por categoría y comparativo de ingresos y gastos de los 12 meses del año.
@@ -132,6 +133,7 @@ El pipeline de **GitHub Actions** corre todos los tests y construye las imágene
 | GET | `/api/auth/me` | Usuario actual |
 | GET/POST/PUT/DELETE | `/api/categories` | Categorías |
 | GET | `/api/transactions?from=&to=&type=&categoryId=&search=&page=&size=&sort=` | Movimientos con filtros |
+| GET | `/api/transactions/export?format=csv\|xlsx&from=&to=&type=&categoryId=&search=&sort=` | Exportar movimientos filtrados |
 | POST/PUT/DELETE | `/api/transactions` | Crear, editar y eliminar movimientos |
 | GET | `/api/budgets?year=&month=` | Presupuestos del mes con lo gastado |
 | POST/PUT/DELETE | `/api/budgets` | Gestionar presupuestos |
@@ -150,7 +152,6 @@ La documentación interactiva completa está en Swagger UI.
 ## Próximas mejoras
 
 - Movimientos recurrentes (arriendo, suscripciones)
-- Exportar a CSV o Excel
 - Refresh tokens
 - Tests end-to-end con Playwright
 
